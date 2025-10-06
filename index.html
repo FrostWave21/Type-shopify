@@ -1,0 +1,256 @@
+<!doctype html>
+
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mini-Store — Page style Shopify</title>
+  <meta name="description" content="Page produit style Shopify — intégration PayPal, panier, questionnaire produit." />
+  <style>
+    /* Simple, modern styling inspired by Shopify clean UI */
+    :root{--bg:#f6f7fb;--card:#fff;--accent:#0f172a;--muted:#666}
+    *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial}
+    body{margin:0;background:var(--bg);color:var(--accent);}
+    header{background:linear-gradient(90deg,#fff,#f8fafc);padding:20px 24px;box-shadow:0 1px 0 rgba(0,0,0,.04);display:flex;justify-content:space-between;align-items:center}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:40px;height:40px;border-radius:8px;background:linear-gradient(135deg,#f97316,#fb923c);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+    h1{margin:0;font-size:18px}
+    main{max-width:1100px;margin:28px auto;padding:0 20px}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:24px}
+    .products{background:transparent}
+    .product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+    .card{background:var(--card);border-radius:12px;padding:12px;box-shadow:0 6px 20px rgba(12,14,20,.06)}
+    .thumb{width:100%;height:160px;border-radius:8px;background-size:cover;background-position:center}
+    .title{font-weight:600;margin:8px 0 4px}
+    .price{color:#0b8454;font-weight:700}
+    .muted{color:var(--muted);font-size:13px}/* Cart / sidebar */
+.sidebar .card{position:sticky;top:20px}
+.cart-items{max-height:360px;overflow:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.cart-item{display:flex;gap:10px;align-items:center}
+.cart-item img{width:56px;height:56px;border-radius:6px;object-fit:cover}
+.qty{width:48px}
+.btn{display:inline-block;padding:10px 14px;border-radius:10px;text-decoration:none;background:#111827;color:#fff;font-weight:600}
+.btn-ghost{background:transparent;border:1px solid #e6e9ef;color:var(--accent)}
+.option{margin:8px 0}
+footer{padding:20px;text-align:center;color:var(--muted);font-size:13px}
+
+/* Responsive */
+@media (max-width:900px){.grid{grid-template-columns:1fr}.sidebar{order:2}}
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">LS</div>
+      <div>
+        <h1>Leo's Winter Shop</h1>
+        <div class="muted">Chaufferettes USB & accessoires d'hiver</div>
+      </div>
+    </div>
+    <div>
+      <a class="btn" href="#cart">Panier (<span id="cart-count">0</span>)</a>
+    </div>
+  </header>  <main>
+    <div class="grid">
+      <section class="products">
+        <div class="card">
+          <h2 style="margin:0 0 8px">Produits populaires</h2>
+          <div class="product-grid" id="product-grid">
+            <!-- Les produits seront injectés par JS -->
+          </div>
+        </div><div style="height:18px"></div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Questionnaire rapide (comme Shopify)</h3>
+      <p class="muted">Répondez à ces questions pour personnaliser votre commande — vous pouvez ajouter des options sur la page produit aussi.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <label class="option"><input type="checkbox" id="gift-wrap"> Emballage cadeau (+2€)</label>
+        <label class="option"><input type="checkbox" id="express"> Livraison express (+5€)</label>
+        <label class="option">Message cadeau:<br><input id="gift-note" placeholder="Texte (optionnel)" style="width:100%;padding:8px;border-radius:6px;border:1px solid #eee"></label>
+      </div>
+    </div>
+  </section>
+
+  <aside class="sidebar">
+    <div class="card">
+      <h3 style="margin-top:0">Panier</h3>
+      <div class="cart-items" id="cart-items">
+        <div class="muted">Votre panier est vide.</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div class="muted">Total</div>
+        <div style="font-weight:700">€ <span id="cart-total">0.00</span></div>
+      </div>
+
+      <!-- Formulaire PayPal - rempli dynamiquement -->
+      <form id="paypal-form" action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_blank">
+        <!-- Variables PayPal -->
+        <input type="hidden" name="cmd" value="_xclick">
+        <input type="hidden" name="business" value="u7260938426@gmail.com">
+        <input type="hidden" name="item_name" id="paypal-item-name" value="Commande depuis Leo's Winter Shop">
+        <input type="hidden" name="amount" id="paypal-amount" value="0.00">
+        <input type="hidden" name="currency_code" value="EUR">
+
+        <!-- Un seul bouton PAYER (comme demandé) -->
+        <button id="pay-button" type="submit" class="btn" style="width:100%">Payer avec PayPal</button>
+      </form>
+
+      <div style="margin-top:8px;text-align:center">
+        <a class="btn-ghost" id="clear-cart" href="#">Vider le panier</a>
+      </div>
+    </div>
+  </aside>
+</div>
+
+  </main>  <footer>
+    Prototype pour GitHub Pages — Modifie l'email PayPal dans le formulaire pour recevoir les paiements en vrai.
+  </footer>  <script>
+    // Produits (niche: chaufferettes USB & accessoires d'hiver)
+    const products = [
+      {
+        id: 'hw-01',
+        name: 'Chaufferette USB compacte (2 niveaux)',
+        price: 9.90,
+        img: 'https://images.unsplash.com/photo-1600180758890-6a8c2c9b5b8b?auto=format&fit=crop&w=800&q=60',
+        description: 'Petit format rechargeable par USB — idéal pour poches et mains.'
+      },
+      {
+        id: 'hw-02',
+        name: 'Gants chauffants USB (paire)',
+        price: 18.50,
+        img: 'https://images.unsplash.com/photo-1542293787938-c9e299b8805a?auto=format&fit=crop&w=800&q=60',
+        description: 'Gants confortables avec éléments chauffants sur la paume.'
+      },
+      {
+        id: 'hw-03',
+        name: 'Chaufferette stick 3 en 1 (powerbank + 2 tailles)',
+        price: 14.90,
+        img: 'https://images.unsplash.com/photo-1602691479375-1c0b9d9a6b5f?auto=format&fit=crop&w=800&q=60',
+        description: 'Chaleur longue durée + batterie de secours intégrée.'
+      },
+      {
+        id: 'hw-04',
+        name: 'Plaque chauffante pour épaules — USB',
+        price: 11.20,
+        img: 'https://images.unsplash.com/photo-1600180758890-6a8c2c9b5b8b?auto=format&fit=crop&w=800&q=60',
+        description: 'Soulage les épaules et le cou pendant les journées froides.'
+      }
+    ];
+
+    const cart = [];
+
+    function formatPrice(p){return p.toFixed(2)}
+
+    function renderProducts(){
+      const grid = document.getElementById('product-grid');
+      grid.innerHTML = '';
+      products.forEach(p=>{
+        const div = document.createElement('div'); div.className='card';
+        div.innerHTML = `
+          <div class="thumb" style="background-image:url(${p.img})"></div>
+          <div class="title">${p.name}</div>
+          <div class="muted">${p.description}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+            <div>
+              <div class="price">€ ${formatPrice(p.price)}</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <select data-id="${p.id}" class="variant-select" style="padding:6px;border-radius:8px;border:1px solid #eee">
+                <option value="standard">Standard</option>
+                <option value="gift">Edition cadeau (+2€)</option>
+              </select>
+              <input type="number" min="1" value="1" data-id="${p.id}" class="qty-input" style="width:60px;padding:6px;border-radius:8px;border:1px solid #eee">
+              <button class="btn add-btn" data-id="${p.id}">Ajouter</button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(div);
+      });
+
+      // lier évènements
+      document.querySelectorAll('.add-btn').forEach(b=>b.addEventListener('click',e=>{
+        const id = e.currentTarget.dataset.id;
+        const qtyEl = document.querySelector('.qty-input[data-id="'+id+'"]');
+        const varEl = document.querySelector('.variant-select[data-id="'+id+'"]');
+        addToCart(id, parseInt(qtyEl.value||1), varEl.value);
+      }));
+    }
+
+    function addToCart(id, qty, variant){
+      const prod = products.find(p=>p.id===id);
+      if(!prod) return;
+      const existing = cart.find(it=>it.id===id && it.variant===variant);
+      if(existing){ existing.qty += qty; }
+      else { cart.push({id:prod.id,name:prod.name,price:prod.price,variant,qty, img:prod.img}); }
+      renderCart();
+    }
+
+    function renderCart(){
+      const container = document.getElementById('cart-items');
+      const countEl = document.getElementById('cart-count');
+      container.innerHTML = '';
+      if(cart.length===0){ container.innerHTML = '<div class="muted">Votre panier est vide.</div>'; countEl.textContent='0'; updateTotal(); return; }
+      cart.forEach((it,idx)=>{
+        const el = document.createElement('div'); el.className='cart-item';
+        el.innerHTML = `
+          <img src="${it.img}" alt="${it.name}">
+          <div style="flex:1">
+            <div style="font-weight:600">${it.name}</div>
+            <div class="muted">${it.variant} · € ${formatPrice(it.price)} </div>
+            <div style="margin-top:6px;display:flex;gap:8px;align-items:center">
+              <input class="qty" data-idx="${idx}" type="number" min="1" value="${it.qty}">
+              <a href="#" class="btn-ghost remove" data-idx="${idx}">Suppr</a>
+            </div>
+          </div>
+          <div style="font-weight:700">€ ${formatPrice(it.price * it.qty)}</div>
+        `;
+        container.appendChild(el);
+      });
+      document.querySelectorAll('.qty').forEach(i=>i.addEventListener('change',e=>{
+        const idx = parseInt(e.target.dataset.idx); const v = parseInt(e.target.value)||1; cart[idx].qty = v; renderCart();
+      }));
+      document.querySelectorAll('.remove').forEach(a=>a.addEventListener('click',e=>{e.preventDefault(); const idx = parseInt(e.currentTarget.dataset.idx); cart.splice(idx,1); renderCart();}));
+      countEl.textContent = cart.reduce((s,i)=>s+i.qty,0);
+      updateTotal();
+    }
+
+    function updateTotal(){
+      let total = cart.reduce((s,i)=>s + i.price * i.qty,0);
+      // options from questionnaire
+      if(document.getElementById('gift-wrap').checked) total += 2.00;
+      if(document.getElementById('express').checked) total += 5.00;
+      document.getElementById('cart-total').textContent = formatPrice(total);
+
+      // update PayPal form hidden fields
+      document.getElementById('paypal-amount').value = formatPrice(total);
+      const itemsDesc = cart.map(i=>`${i.name} x${i.qty} (${i.variant})`).join(' | ') || 'Panier vide';
+      const giftNote = document.getElementById('gift-note').value || '';
+      document.getElementById('paypal-item-name').value = `Commande: ${itemsDesc} ${giftNote? ' — Message: '+giftNote : ''}`;
+    }
+
+    // vider panier
+    document.getElementById('clear-cart').addEventListener('click',e=>{e.preventDefault(); cart.length=0; renderCart();});
+
+    // re-calculer total quand options changent
+    document.getElementById('gift-wrap').addEventListener('change',updateTotal);
+    document.getElementById('express').addEventListener('change',updateTotal);
+    document.getElementById('gift-note').addEventListener('input',updateTotal);
+
+    // empêcher paiement si panier vide
+    document.getElementById('paypal-form').addEventListener('submit', function(e){
+      const total = parseFloat(document.getElementById('paypal-amount').value);
+      if(total <= 0.009){ e.preventDefault(); alert('Votre panier est vide — ajoutez au moins un produit avant de payer.'); }
+      else {
+        // Remarque: pour passer en production, remplacez seller@example.com par votre email PayPal.
+        // Vous pouvez aussi utiliser PayPal Checkout JS SDK pour une meilleure intégration (exige client-id).
+      }
+    });
+
+    // initialisation
+    renderProducts(); renderCart();
+
+    // Petit conseil d'usage visible dans la console
+    console.log('Astuce: changez l\'email dans le formulaire PayPal, ou remplacez par l\'intégration PayPal Checkout pour un vrai paiement.');
+  </script></body>
+</html>
